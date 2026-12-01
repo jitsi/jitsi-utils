@@ -69,6 +69,12 @@ public enum MediaType
     DATA("data");
 
     /**
+     * The constants of this enum. {@link #values()} makes a new array for each
+     * call.
+     */
+    private static final MediaType[] VALUES = values();
+
+    /**
      * The name of this <tt>MediaType</tt>.
      */
     private final String mediaTypeName;
@@ -101,6 +107,10 @@ public enum MediaType
      * Returns a <tt>MediaType</tt> value corresponding to the specified
      * <tt>mediaTypeName</tt> or in other words <tt>AUDIO</tt>, <tt>MESSAGE</tt>
      * or <tt>VIDEO</tt>.
+     * <p>
+     * The comparison ignores the case of the ASCII letters only. A character
+     * that is not an ASCII letter is equal only to itself, and the result does
+     * not depend on the default locale.
      *
      * @param mediaTypeName the name that we'd like to parse.
      * @return a <tt>MediaType</tt> value corresponding to the specified
@@ -112,31 +122,51 @@ public enum MediaType
     public static MediaType parseString(String mediaTypeName)
         throws IllegalArgumentException
     {
-        if (AUDIO.toString().equalsIgnoreCase(mediaTypeName))
-            return AUDIO;
-
-        if (VIDEO.toString().equalsIgnoreCase(mediaTypeName))
-            return VIDEO;
-
-        if (TEXT.toString().equalsIgnoreCase(mediaTypeName))
-            return TEXT;
-
-        if (APPLICATION.toString().equalsIgnoreCase(mediaTypeName))
-            return APPLICATION;
-
-        if (MESSAGE.toString().equalsIgnoreCase(mediaTypeName))
-            return MESSAGE;
-
-        if (IMAGE.toString().equalsIgnoreCase(mediaTypeName))
-            return IMAGE;
-
-        if (CONTROL.toString().equalsIgnoreCase(mediaTypeName))
-            return CONTROL;
-
-        if (DATA.toString().equalsIgnoreCase(mediaTypeName))
-            return DATA;
+        if (mediaTypeName != null)
+        {
+            for (MediaType mediaType : VALUES)
+            {
+                if (equalsIgnoreAsciiCase(
+                        mediaType.mediaTypeName, mediaTypeName))
+                {
+                    return mediaType;
+                }
+            }
+        }
 
         throw new IllegalArgumentException(
             mediaTypeName + " is not a currently supported MediaType");
+    }
+
+    /**
+     * Compares two strings, ignoring the case of the letters 'A' to 'Z' and
+     * 'a' to 'z' only. {@link String#equalsIgnoreCase(String)} uses the
+     * Unicode case mapping, so it also maps other characters (for example
+     * U+0131 and U+017F) to ASCII letters.
+     *
+     * @return {@code true} if the two strings have the same length and the
+     * characters at each position are equal, or are the upper case and the
+     * lower case form of the same ASCII letter.
+     */
+    private static boolean equalsIgnoreAsciiCase(String a, String b)
+    {
+        int length = a.length();
+        if (b.length() != length)
+        {
+            return false;
+        }
+        for (int i = 0; i < length; i++)
+        {
+            if (toAsciiLowerCase(a.charAt(i)) != toAsciiLowerCase(b.charAt(i)))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static char toAsciiLowerCase(char c)
+    {
+        return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
     }
 }
