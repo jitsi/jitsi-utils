@@ -93,7 +93,7 @@ public class MediaTypeTest
         assertNotParsed("meſſage");
         assertNotParsed("meſsage");
         assertNotParsed("MESſAGE");
-        // Letters that look like ASCII letters, but have no case mapping to them.
+        // Characters that look like ASCII letters, but have no case mapping to them.
         assertNotParsed("аudio");
         assertNotParsed("ａｕｄｉｏ");
         assertNotParsed("dáta");
