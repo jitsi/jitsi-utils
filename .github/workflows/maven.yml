@@ -88,8 +88,23 @@ jobs:
             -DaltDeploymentRepository=staging::default::file://${{ runner.temp }}/staging \
             deploy
 
+      # A sparse checkout of the action and its tools. A call by
+      # jitsi/jitsi-maven-repository/...@<sha> downloads the whole repository.
+      - name: Checkout the publish action
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+        with:
+          repository: jitsi/jitsi-maven-repository
+          ref: 1634a626ff3a3b4834c2da5c2007b5e1a7110897
+          path: jitsi-maven-repository
+          filter: blob:none
+          sparse-checkout: |
+            /tools/
+            /.github/actions/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Publish to jitsi-maven-repository
-        uses: jitsi/jitsi-maven-repository/.github/actions/publish@dff18ee9f5e68336fb1cd7966f4fdb5e658134af
+        uses: ./jitsi-maven-repository/.github/actions/publish
         with:
           staging-dir: ${{ runner.temp }}/staging
           central: ${{ env.CENTRAL }}
