@@ -14,6 +14,8 @@ on:
 env:
   # Java version to use for the release
   RELEASE_JAVA_VERSION: 11
+  # Also sync each release to Maven Central. ice4j and otr4j need jitsi-utils there.
+  CENTRAL: 'true'
 
 jobs:
   test:
@@ -47,9 +49,11 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   release:
-    if: github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
@@ -62,26 +66,32 @@ jobs:
           distribution: temurin
           java-version: ${{ env.RELEASE_JAVA_VERSION }}
           cache: 'maven'
-          server-id: ossrh
-          server-username: SONATYPE_USER
-          server-password: SONATYPE_PW
 
       - name: Set version
         run: |
           VERSION=`git describe --match "v[0-9\.]*" --long --dirty --always`
           mvn -B versions:set -DnewVersion=${VERSION:1} -DgenerateBackupPoms=false
 
-      - name: Release to Maven Central
+      - name: Build and sign the release into a staging folder
         env:
-          SONATYPE_USER: ${{ secrets.SONATYPE_USER_2 }}
-          SONATYPE_PW: ${{ secrets.SONATYPE_PW_2 }}
+          GPG_KEY: ${{ secrets.GPG_KEY }}
+          GPG_PW: ${{ secrets.GPG_PW }}
         run: |
-          cat <(echo -e "${{ secrets.GPG_KEY }}") | gpg --batch --import
+          echo -e "$GPG_KEY" | gpg --batch --import
           gpg --list-secret-keys --keyid-format LONG
           mvn \
             --no-transfer-progress \
             --batch-mode \
-            -Dgpg.passphrase="${{ secrets.GPG_PW }}" \
+            -Dgpg.passphrase="$GPG_PW" \
             -Drelease=true \
             -DskipTests \
+            -DaltDeploymentRepository=staging::default::file://${{ runner.temp }}/staging \
             deploy
+
+      - name: Publish to jitsi-maven-repository
+        uses: jitsi/jitsi-maven-repository/.github/actions/publish@dff18ee9f5e68336fb1cd7966f4fdb5e658134af
+        with:
+          staging-dir: ${{ runner.temp }}/staging
+          central: ${{ env.CENTRAL }}
+          client-id: ${{ vars.JMR_PUBLISH_CLIENT_ID }}
+          private-key: ${{ secrets.JMR_PUBLISH_PRIVATE_KEY }}
