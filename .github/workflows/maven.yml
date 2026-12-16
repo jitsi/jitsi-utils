@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
         with:
           repository: jitsi/jitsi-maven-repository
-          ref: 1634a626ff3a3b4834c2da5c2007b5e1a7110897
+          ref: 45c5c7cb1402fdd5847d55a7e5da9ec1c03e6928
           path: jitsi-maven-repository
           filter: blob:none
           sparse-checkout: |
